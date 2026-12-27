@@ -131,6 +131,23 @@ internal static class AccountingModel
             b.Property(e => e.Description).HasMaxLength(400);
         });
 
+        model.Entity<MockGibEnvelope>(b =>
+        {
+            b.ToTable("MockGibEnvelopes");
+            WithVersion(b);
+            b.HasIndex(e => new { e.CompanyId, e.InvoiceId }).IsUnique();
+            b.Property(e => e.InvoiceNumber).HasMaxLength(16).IsUnicode(false);
+            b.HasOne<Invoice>().WithMany().HasForeignKey(e => new { e.CompanyId, e.InvoiceId })
+                .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(e => e.Events).WithOne().HasForeignKey(e => e.EnvelopeId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<MockGibEvent>(b =>
+        {
+            b.ToTable("MockGibEvents");
+            b.Property(e => e.Message).HasMaxLength(240);
+            b.HasIndex(e => new { e.EnvelopeId, e.StatusCode }).IsUnique();
+        });
+
         model.Entity<XsltTemplate>(b =>
         {
             b.ToTable("XsltTemplates");

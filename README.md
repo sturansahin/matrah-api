@@ -73,6 +73,12 @@ dotnet run --project src/Matrah.Api --launch-profile http
 
 Çıktı imzasız bir demo belgesidir. XSD raporu şema yapısını kontrol eder. Gönderim, mali mühür ve senaryoya özgü kurallar için GİB teknik kılavuzuna bak. [GİB e-Fatura entegrasyon kılavuzu](https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/e-FaturaUygulamasiEntegrasyonKilavuzu-v1.9.pdf)
 
+## Faz 3 · Mock GİB giden kutusu
+
+Kesinleşmiş ve şema kontrolünden geçmiş bir demo fatura `POST /api/v1/invoices/{id}/send-gib` ile yerel simülasyon kuyruğuna alınır. Aynı fatura tekrar gönderilirse mevcut zarf döner. `GET /api/v1/invoices/{id}/gib-envelope` zarf geçmişini, `GET /api/v1/edocument/mock/outbox` son 50 zarfı gösterir.
+
+`POST /api/v1/edocument/mock/advance-status/{id}` çağrısı `expectedStatusCode` ile bir sonraki adıma geçer. Simülasyon sırası 1000 → 1100 → 1200 → 1220 → 1300.
+
 ## Depo yapısı
 
 | Dizin | Sorumluluk |
