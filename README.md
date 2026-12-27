@@ -54,10 +54,14 @@ Faz 1 işlemleri şirket bazındadır ve TRY kullanır. Fatura kesinleştirmesin
 
 ## Faz 2 · UBL-TR satış belgesi
 
-Kesinleşmiş satış faturaları için `TEMELFATURA / SATIS` XML, gömülü MatrahDesk XSLT ve şema raporu üretilebilir. Yeni faturalarda taraf bilgileri kesinleşmede saklanır. Önceki sürümde kesinleşen faturalarda mevcut taraf bilgileri kullanılır ve raporda belirtilir.
+`TEMELFATURA`, `TICARIFATURA` ve `EARSIVFATURA` senaryolarında TRY cinsinden `SATIS`, `TEVKIFAT`, `ISTISNA` ve `IADE` demo belgeleri üretilir. Tevkifat, demo kod kataloğunu ve doğrulanmış 2024–2026 sınırlarını kullanır. İade, kaynak satış faturasının tamamını ters kaydeder. Belge, karekodlu XSLT görünümü ve şema raporuyla birlikte sunulur. Yeni faturalarda taraf bilgileri kesinleşmede saklanır. Önceki sürümde kesinleşen faturalarda mevcut taraf bilgileri kullanılır ve raporda belirtilir.
 
 - `GET /api/v1/invoices/{id}/document` XML, XSLT önizlemesi ve XSD sonucunu döndürür.
 - `GET /api/v1/invoices/{id}/xml` XML dosyasını indirir.
+- `/api/v1/xslt-templates` şirkete ait şablonları yönetir.
+- `POST /api/v1/edocument/preview-raw-xml` yerel fatura XML’ini doğrular ve önizler.
+
+Özel şablonlarda tek kök XSLT 1.0 şablonu, basit ad alanlı alan yolları, koşullar ve tek seviyeli fatura satırı döngüleri desteklenir. Desteklenmeyen gömülü şablonlarda yerleşik görüntü kullanılır. Logo ve IBAN yerleşik şablonda uygulanır. [GİB karekod kılavuzu](https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/Karekod_veya_Barkod_Standardi_Kilavuzu_V.1.0.pdf) · [Yıllık fatura düzenleme sınırları](https://gib.gov.tr/yardim-ve-kaynaklar/yararli-bilgiler/fatura-duzenleme-siniri)
 
 XSD kontrolü için resmî paketi aç ve hem `common` hem de `maindoc` klasörünü içeren `xsdrt` dizinini ayarla. [GİB UBL-TR 1.2.1 paketi](https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/UBL-TR1.2.1_Paketi.zip)
 

@@ -1,3 +1,4 @@
+using Matrah.Domain.Common;
 using Matrah.Domain.Entities;
 using Matrah.Domain.Enums;
 
@@ -18,11 +19,13 @@ public sealed record InvoiceParties(InvoiceParty Supplier, InvoiceParty Customer
 
 public sealed record InvoiceSchemaIssue(int Line, int Column, string Message);
 public sealed record InvoiceSchemaReport(string Status, string Message, IReadOnlyList<InvoiceSchemaIssue> Issues);
-public sealed record InvoiceDocument(string InvoiceNumber, string Xml, string Html, InvoiceSchemaReport Validation, bool LegacyPartyData);
+public sealed record InvoiceDocument(string InvoiceNumber, string Xml, string Html, InvoiceSchemaReport Validation, bool LegacyPartyData, string Profile, string InvoiceType);
 
 public interface IInvoiceDocumentRenderer
 {
     string StylesheetBase64 { get; }
     InvoiceSchemaReport Validate(string xml);
-    string Render(string xml);
+    string Render(string xml, InvoicePreviewStyle? style = null);
+    bool SupportsStylesheet(string stylesheet);
+    Result<LocalInvoicePreview> PreviewLocal(string xml, InvoicePreviewStyle? style);
 }

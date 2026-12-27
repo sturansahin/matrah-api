@@ -6,9 +6,11 @@ namespace Matrah.Domain.Entities;
 public enum AccountType { Customer = 1, Supplier = 2, Both = 3 }
 public enum ProductType { Stock = 1, Service = 2 }
 public enum InvoiceStatus { Draft, Finalized }
+public enum InvoiceProfile { Basic, Commercial, EArchive }
+public enum InvoiceKind { Sale, Withholding, Exemption, Return }
 public enum PaymentDirection { Receipt = 1, Disbursement = 2 }
 public enum PaymentMethod { Cash = 1, Transfer = 2, Card = 3 }
-public enum TransactionType { Sale = 1, Receipt = 3, Disbursement = 4 }
+public enum TransactionType { Sale = 1, Receipt = 3, Disbursement = 4, SaleReturn = 5 }
 
 public sealed class Account : BaseEntity
 {
@@ -60,6 +62,15 @@ public sealed class Invoice : BaseEntity
     public decimal PaidAmount { get; set; }
     public DateTime? FinalizedAtUtc { get; set; }
     public string? DocumentPartiesJson { get; set; }
+    public InvoiceProfile Profile { get; set; }
+    public InvoiceKind Kind { get; set; }
+    public string? VatTreatmentCode { get; set; }
+    public decimal WithholdingPercent { get; set; }
+    public decimal WithheldVatAmount { get; set; }
+    public Guid? OriginalInvoiceId { get; set; }
+    public string? OriginalInvoiceNumber { get; set; }
+    public DateOnly? OriginalInvoiceIssueDate { get; set; }
+    public bool ReturnFinalized { get; set; }
     public ICollection<InvoiceLine> Lines { get; } = new List<InvoiceLine>();
 }
 
