@@ -1,32 +1,59 @@
-# matrah-api
+# Matrah API
 
-**Matrah** Ön Muhasebe & GİB E-Dönüşüm platformunun **.NET 10 LTS** tabanlı REST API backend servisidir.
+MatrahDesk için .NET 10 ve SQL Server tabanlı REST API. Proje, ön muhasebe iş akışlarını yerelde incelemek ve denemek için geliştirilmiş bir portföy demosudur.
 
-## Mimari (4+1 Clean-Layered)
-- `src/Matrah.Domain` — Saf iş kuralları, `TaxNumber` (VKN/TCKN checksum), `Result<T>`, `Company`, `User`
-- `src/Matrah.Application` — Servisler, DTO sözleşmeleri, FluentValidation doğrulayıcıları, soyutlamalar
-- `src/Matrah.Infrastructure` — EF Core 10, MSSQL (`Turkish_CI_AS`, `VARCHAR(11)`, Global Query Filter), `UnitOfWork`, JWT + Refresh Token Rotation, PBKDF2
-- `src/Matrah.Api` — Controllers, `IExceptionHandler` (`ProblemDetails`), Serilog, `/health` MSSQL kontrolü, .NET 10 OpenAPI + **Scalar** (`/scalar/v1`)
-- `tests/Matrah.UnitTests` — xUnit birim testleri
+## Özellikler
 
-## Hızlı Başlangıç (Docker Compose + MSSQL)
+- VKN/TCKN doğrulamasıyla şirket ve yönetici kaydı.
+- JWT erişim belirteci, yenileme belirteci rotasyonu ve şirket profili.
+- SQL Server sağlık kontrolü, OpenAPI, Scalar ve hata yanıtlarında `ProblemDetails`.
+- Domain kuralları, uygulama servisleri ve altyapı için ayrı katmanlar.
+
+## Yerel kurulum
+
+Gereksinimler: .NET 10 SDK, EF Core 10 CLI aracı ve Linux motoru açık Docker Desktop.
 
 ```powershell
-# 1. SQL Server 2025 (Turkish_CI_AS) container'ını başlat
-docker compose up -d mssql
+# EF Core CLI yüklü değilse bir kez çalıştır
+dotnet tool install --global dotnet-ef --version '10.*'
 
-# 2. EF Core migration'ı uygula
+docker compose up -d --wait mssql
 dotnet ef database update --project src/Matrah.Infrastructure --startup-project src/Matrah.Api
-
-# 3. API'yi çalıştır (HTTP: http://localhost:5080 | Scalar UI: http://localhost:5080/scalar/v1)
-dotnet run --project src/Matrah.Api
+dotnet run --project src/Matrah.Api --launch-profile http
 ```
 
-## Faz 0 Endpoint'leri
-- `GET /health` — API ve MSSQL bağlantı durumu
-- `POST /api/v1/auth/register` — Şirket + Admin kullanıcı kaydı (VKN/TCKN doğrulamalı)
-- `POST /api/v1/auth/login` — JWT Access + Refresh Token
-- `POST /api/v1/auth/refresh` — Refresh Token Rotation
-- `POST /api/v1/auth/logout` — Refresh Token iptali
-- `GET /api/v1/auth/me` — Aktif kullanıcı bilgisi
-- `GET / PUT /api/v1/company` — Şirket profili görüntüleme ve güncelleme (`Admin`)
+| Adres | İşlev |
+| --- | --- |
+| [localhost:5080/health](http://localhost:5080/health) | API ve SQL Server sağlık kontrolü |
+| [localhost:5080/scalar/v1](http://localhost:5080/scalar/v1) | Etkileşimli API dokümantasyonu |
+| [localhost:5080/openapi/v1.json](http://localhost:5080/openapi/v1.json) | OpenAPI sözleşmesi |
+
+Docker SQL portu IPv4 loopback'e bağlandığında Windows'ta `localhost` zaman aşımına uğrarsa, migration ve API için aynı SQL adresini kullan:
+
+```powershell
+$sql = (Get-Content src/Matrah.Api/appsettings.json -Raw | ConvertFrom-Json).ConnectionStrings.DefaultConnection
+$sql = $sql -replace '^Server=localhost,1433;', 'Server=tcp:127.0.0.1,1433;'
+$env:MATRAH_DESIGN_CONNECTION_STRING = $sql
+$env:ConnectionStrings__DefaultConnection = $sql
+```
+
+Varsayılan SQL parolası ve JWT imzalama anahtarı yerel demo değerleridir. Yerel testte sentetik veri kullan.
+
+## Depo yapısı
+
+| Dizin | Sorumluluk |
+| --- | --- |
+| `src/Matrah.Domain` | İş kuralları, modeller ve değer nesneleri |
+| `src/Matrah.Application` | Kullanım senaryoları, DTO'lar ve doğrulama |
+| `src/Matrah.Infrastructure` | EF Core, SQL Server, migration ve kimlik altyapısı |
+| `src/Matrah.Api` | HTTP uçları, yetkilendirme ve OpenAPI |
+| `tests/Matrah.UnitTests` | xUnit testleri |
+
+```powershell
+dotnet test Matrah.sln
+```
+
+## İlgili depolar
+
+- [MatrahDesk mimari dokümanları](https://github.com/sturansahin/MatrahDesk)
+- [Windows masaüstü istemcisi](https://github.com/sturansahin/matrah-desktop)
