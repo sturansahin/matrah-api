@@ -1,0 +1,16 @@
+using Matrah.Domain.Accounting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Matrah.Api.Controllers;
+
+[ApiController]
+[Route("api/v1/catalogs")]
+[Authorize(Policy = "AccountingTenant")]
+public sealed class CatalogsController : ControllerBase
+{
+    [HttpGet("gib-codes")]
+    public AccountingCodes GetCodes() => new(AccountingCatalog.Units, AccountingCatalog.VatRates);
+}
+
+public sealed record AccountingCodes(IReadOnlyList<string> Units, IReadOnlyList<decimal> VatRates);
