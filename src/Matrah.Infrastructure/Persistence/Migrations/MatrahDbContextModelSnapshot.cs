@@ -495,6 +495,77 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.ToTable("InvoiceSequences", (string)null);
                 });
 
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEnvelope", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "InvoiceId")
+                        .IsUnique();
+
+                    b.ToTable("MockGibEnvelopes", (string)null);
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("EnvelopeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("nvarchar(240)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvelopeId", "StatusCode")
+                        .IsUnique();
+
+                    b.ToTable("MockGibEvents", (string)null);
+                });
+
             modelBuilder.Entity("Matrah.Domain.Entities.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -850,6 +921,25 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEnvelope", b =>
+                {
+                    b.HasOne("Matrah.Domain.Entities.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "InvoiceId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEvent", b =>
+                {
+                    b.HasOne("Matrah.Domain.Entities.MockGibEnvelope", null)
+                        .WithMany("Events")
+                        .HasForeignKey("EnvelopeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Matrah.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("Matrah.Domain.Entities.Account", null)
@@ -919,6 +1009,11 @@ namespace Matrah.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Matrah.Domain.Entities.Invoice", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEnvelope", b =>
+                {
+                    b.Navigation("Events");
                 });
 #pragma warning restore 612, 618
         }

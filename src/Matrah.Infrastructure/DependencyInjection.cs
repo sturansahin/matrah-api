@@ -36,6 +36,8 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAccountingStore, AccountingStore>();
         services.AddSingleton<IInvoiceDocumentRenderer, UblInvoiceRenderer>();
+        services.AddScoped<IMockGibStore, MockGibStore>();
+        services.AddSingleton<IGibIntegratorAdapter, MockGibAdapter>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
 
