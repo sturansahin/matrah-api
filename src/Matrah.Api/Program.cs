@@ -46,7 +46,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options => options.AddPolicy("AccountingTenant", policy =>
+{
+    policy.RequireAuthenticatedUser();
+    policy.RequireAssertion(context => Guid.TryParse(context.User.FindFirst("company_id")?.Value, out var id) && id != Guid.Empty);
+}));
 
 // CORS: Sadece yerel Angular geliştirme sunucusu ve Electron matrah:// protokolüne izin verilir.
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
@@ -102,7 +106,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions
         {
             status = report.Status.ToString(),
             service = "Matrah.Api",
-            version = "0.1.0",
+            version = typeof(Program).Assembly.GetName().Version?.ToString(3),
             timestampUtc = DateTime.UtcNow,
             checks = report.Entries.ToDictionary(
                 e => e.Key,

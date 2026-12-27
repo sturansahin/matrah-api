@@ -11,7 +11,7 @@ MatrahDesk için .NET 10 ve SQL Server tabanlı REST API. Proje, ön muhasebe i�
 
 ## Yerel kurulum
 
-Gereksinimler: .NET 10 SDK, EF Core 10 CLI aracı ve Linux motoru açık Docker Desktop.
+.NET 10 SDK, EF Core 10 CLI aracı ve Linux motoru açık Docker Desktop gerekir.
 
 ```powershell
 # EF Core CLI yüklü değilse bir kez çalıştır
@@ -38,6 +38,19 @@ $env:ConnectionStrings__DefaultConnection = $sql
 ```
 
 Varsayılan SQL parolası ve JWT imzalama anahtarı yerel demo değerleridir. Yerel testte sentetik veri kullan.
+
+## Faz 1 · Ön muhasebe
+
+| Uç | İşlev |
+| --- | --- |
+| `/api/v1/accounts` | Cari kartları, VKN/TCKN doğrulama, arama ve pasife alma |
+| `/api/v1/products` | Ürün ve hizmet kartları, açılış stoku, birim ve KDV |
+| `/api/v1/invoices` | Satış faturası taslağı, satır iskontosu, KDV ve kesinleştirme |
+| `/api/v1/accounts/{id}/statement` | Tarih aralığı, açılış bakiyesi ve yürüyen cari bakiye |
+| `/api/v1/payments` | Cari tahsilat ve ödeme, faturaya bağlı tahsilat |
+| `/api/v1/catalogs/gib-codes` | Demo birim ve KDV seçenekleri |
+
+Faz 1 işlemleri şirket bazındadır ve TRY kullanır. Fatura kesinleştirmesinde `UPDLOCK, HOLDLOCK` ile ayrılan seri numarası, ETTN, cari borç ve stok çıkışı tek transaction içinde kaydedilir. Tahsilat istekleri bir `requestId` ile yinelenen gönderimlere karşı korunur.
 
 ## Depo yapısı
 
