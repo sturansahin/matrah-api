@@ -18,6 +18,7 @@ public sealed class MatrahDbContext(
 
         modelBuilder.UseCollation("Turkish_CI_AS");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatrahDbContext).Assembly);
+        AccountingModel.Configure(modelBuilder);
 
         // Multi-tenant güvenlik kalkanı: Kimlik doğrulamalı isteklerde yalnızca aktif şirketin kullanıcıları görülür.
         modelBuilder.Entity<User>()

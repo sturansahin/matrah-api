@@ -46,7 +46,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options => options.AddPolicy("AccountingTenant", policy =>
+{
+    policy.RequireAuthenticatedUser();
+    policy.RequireAssertion(context => Guid.TryParse(context.User.FindFirst("company_id")?.Value, out var id) && id != Guid.Empty);
+}));
 
 // CORS: Sadece yerel Angular geliştirme sunucusu ve Electron matrah:// protokolüne izin verilir.
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
