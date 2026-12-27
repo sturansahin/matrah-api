@@ -17,11 +17,15 @@ internal sealed class UblInvoiceRenderer : IInvoiceDocumentRenderer
     private static readonly XNamespace Cbc = UblInvoiceBuilder.Basic;
     private static readonly XNamespace Cac = UblInvoiceBuilder.Aggregate;
     private readonly Lazy<XmlSchemaSet?> schemas;
+    private readonly Lazy<XmlSchemaSet?> responseSchemas;
     private readonly XslCompiledTransform transform = new();
 
     public UblInvoiceRenderer(IConfiguration configuration)
     {
-        schemas = new Lazy<XmlSchemaSet?>(() => LoadSchemas(configuration["UblTr:SchemaDirectory"]));
+        var directory = configuration["UblTr:SchemaDirectory"];
+        schemas = new Lazy<XmlSchemaSet?>(() => LoadSchemas(directory, "UBL-Invoice-2.1.xsd", UblInvoiceBuilder.InvoiceNamespace.NamespaceName));
+        responseSchemas = new Lazy<XmlSchemaSet?>(() => LoadSchemas(directory, "UBL-ApplicationResponse-2.1.xsd",
+            "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2"));
         using var resource = typeof(UblInvoiceRenderer).Assembly.GetManifestResourceStream(TemplateResource)
             ?? throw new InvalidOperationException("Fatura önizleme şablonu bulunamadı.");
         using var buffer = new MemoryStream();
@@ -35,9 +39,13 @@ internal sealed class UblInvoiceRenderer : IInvoiceDocumentRenderer
     public string StylesheetBase64 { get; }
     public bool SupportsStylesheet(string stylesheet) => RestrictedInvoiceStylesheet.TryCompile(stylesheet) is not null;
 
-    public InvoiceSchemaReport Validate(string xml)
+    public InvoiceSchemaReport Validate(string xml) => ValidateDocument(xml, schemas.Value, UblInvoiceBuilder.InvoiceNamespace + "Invoice");
+    public InvoiceSchemaReport ValidateResponse(string xml) => ValidateDocument(xml, responseSchemas.Value,
+        XName.Get("ApplicationResponse", "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2"));
+
+    private static InvoiceSchemaReport ValidateDocument(string xml, XmlSchemaSet? schema, XName expected)
     {
-        var schema = schemas.Value;
+        var isInvoice = expected.LocalName == "Invoice";
         if (schema is null)
             return new("unavailable", "GİB UBL-TR 1.2.1 şemaları yüklenmedi. UblTr__SchemaDirectory ayarını kontrol edin.", []);
 
@@ -59,9 +67,9 @@ internal sealed class UblInvoiceRenderer : IInvoiceDocumentRenderer
             if (issues.Count == 0)
             {
                 var root = ReadDocument(xml).Root;
-                if (root?.Name != UblInvoiceBuilder.InvoiceNamespace + "Invoice")
-                    issues.Add(new(0, 0, "UBL fatura kökü bulunamadı."));
-                else
+                if (root?.Name != expected)
+                    issues.Add(new(0, 0, "Beklenen UBL belge kökü bulunamadı."));
+                else if (isInvoice)
                     new UblXmlInspection(root).AddBusinessIssues(issues);
             }
         }
@@ -70,7 +78,7 @@ internal sealed class UblInvoiceRenderer : IInvoiceDocumentRenderer
             issues.Add(new(error.LineNumber, error.LinePosition, error.Message));
         }
         return issues.Count == 0
-            ? new("valid", "GİB UBL-TR 1.2.1 fatura XSD kontrolü geçti.", [])
+            ? new("valid", isInvoice ? "GİB UBL-TR 1.2.1 fatura XSD kontrolü geçti." : "GİB UBL-TR uygulama yanıtı XSD kontrolü geçti.", [])
             : new("invalid", "UBL-TR şema veya demo belge tutarlılığı kontrolü hata buldu.", issues);
     }
 
@@ -163,7 +171,7 @@ internal sealed class UblInvoiceRenderer : IInvoiceDocumentRenderer
         return XDocument.Load(reader);
     }
 
-    private static XmlSchemaSet? LoadSchemas(string? directory)
+    private static XmlSchemaSet? LoadSchemas(string? directory, string filename, string targetNamespace)
     {
         if (string.IsNullOrWhiteSpace(directory))
             return null;
@@ -171,7 +179,7 @@ internal sealed class UblInvoiceRenderer : IInvoiceDocumentRenderer
         try
         {
             var root = Path.GetFullPath(directory);
-            var main = Path.Combine(root, "maindoc", "UBL-Invoice-2.1.xsd");
+            var main = Path.Combine(root, "maindoc", filename);
             var common = Path.Combine(root, "common");
             if (!File.Exists(main) || !Directory.Exists(common))
                 return null;
@@ -184,7 +192,7 @@ internal sealed class UblInvoiceRenderer : IInvoiceDocumentRenderer
             result.ValidationEventHandler += (_, error) => throw error.Exception;
             using var fileStream = File.OpenRead(main);
             using var input = XmlReader.Create(fileStream, ReaderSettings(), new Uri(main).AbsoluteUri);
-            result.Add(UblInvoiceBuilder.InvoiceNamespace.NamespaceName, input);
+            result.Add(targetNamespace, input);
             result.Compile();
             result.XmlResolver = null;
             return result;

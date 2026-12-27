@@ -36,6 +36,13 @@ internal sealed class MockGibStore(MatrahDbContext db) : IMockGibStore
         db.Set<MockGibEnvelope>().AsNoTracking().Where(row => row.CompanyId == company && row.Id == envelope)
             .Select(row => (Guid?)row.InvoiceId).SingleOrDefaultAsync(ct);
 
+    public Task<List<MockGibJob>> DueAsync(DateTime cutoff, CancellationToken ct) =>
+        db.Set<MockGibEnvelope>().AsNoTracking()
+            .Where(row => row.StatusCode < 1300 && (row.UpdatedAtUtc ?? row.CreatedAtUtc) <= cutoff)
+            .OrderBy(row => row.UpdatedAtUtc ?? row.CreatedAtUtc)
+            .ThenBy(row => row.Id)
+            .Select(row => new MockGibJob(row.CompanyId, row.Id, row.StatusCode)).Take(50).ToListAsync(ct);
+
     public Task<List<MockGibEnvelope>> RecentAsync(Guid company, CancellationToken ct) =>
         db.Set<MockGibEnvelope>().AsNoTracking().Where(row => row.CompanyId == company).Include(row => row.Events)
             .OrderByDescending(row => row.CreatedAtUtc).ThenByDescending(row => row.Id).Take(50).ToListAsync(ct);

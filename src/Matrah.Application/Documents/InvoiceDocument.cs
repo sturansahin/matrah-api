@@ -25,6 +25,7 @@ public interface IInvoiceDocumentRenderer
 {
     string StylesheetBase64 { get; }
     InvoiceSchemaReport Validate(string xml);
+    InvoiceSchemaReport ValidateResponse(string xml);
     string Render(string xml, InvoicePreviewStyle? style = null);
     bool SupportsStylesheet(string stylesheet);
     Result<LocalInvoicePreview> PreviewLocal(string xml, InvoicePreviewStyle? style);

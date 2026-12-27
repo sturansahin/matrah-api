@@ -126,9 +126,31 @@ internal static class AccountingModel
                 .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Payment>().WithMany().HasForeignKey(e => new { e.CompanyId, e.PaymentId })
                 .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<MockIncomingInvoice>().WithMany().HasForeignKey(e => new { e.CompanyId, e.MockIncomingInvoiceId })
+                .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
             b.Property(e => e.Debit).HasPrecision(18, 2);
             b.Property(e => e.Credit).HasPrecision(18, 2);
             b.Property(e => e.Description).HasMaxLength(400);
+        });
+
+        model.Entity<MockIncomingInvoice>(b =>
+        {
+            b.ToTable("MockIncomingInvoices");
+            WithVersion(b);
+            b.HasAlternateKey(e => new { e.CompanyId, e.Id });
+            b.HasIndex(e => new { e.CompanyId, e.RequestId }).IsUnique();
+            b.HasIndex(e => e.Ettn).IsUnique();
+            b.HasIndex(e => new { e.CompanyId, e.ReceivedAtUtc, e.Id });
+            b.HasOne<Product>().WithMany().HasForeignKey(e => new { e.CompanyId, e.ProductId })
+                .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Account>().WithMany().HasForeignKey(e => new { e.CompanyId, e.SupplierAccountId })
+                .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(e => e.InvoiceNumber).HasMaxLength(16).IsUnicode(false);
+            b.Property(e => e.SupplierTaxNumber).HasMaxLength(11).IsUnicode(false);
+            b.Property(e => e.SupplierTitle).HasMaxLength(250);
+            b.Property(e => e.ProductName).HasMaxLength(250);
+            b.Property(e => e.Quantity).HasPrecision(18, 4);
+            b.Property(e => e.PayableAmount).HasPrecision(18, 2);
         });
 
         model.Entity<MockGibEnvelope>(b =>
@@ -165,6 +187,8 @@ internal static class AccountingModel
             b.HasOne<Product>().WithMany().HasForeignKey(e => new { e.CompanyId, e.ProductId })
                 .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Invoice>().WithMany().HasForeignKey(e => new { e.CompanyId, e.InvoiceId })
+                .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<MockIncomingInvoice>().WithMany().HasForeignKey(e => new { e.CompanyId, e.MockIncomingInvoiceId })
                 .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
             b.Property(e => e.QuantityChange).HasPrecision(18, 4);
         });

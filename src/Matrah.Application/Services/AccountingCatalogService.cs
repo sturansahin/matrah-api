@@ -161,7 +161,8 @@ public sealed class AccountingCatalogService(IAccountingStore store)
 
     private static DomainError ProductMissing() => DomainError.NotFound("Product.NotFound", "Ürün veya hizmet bulunamadı.");
     private static AccountDto Map(Account a) => new(a.Id, a.Code, a.Title, a.AccountType, a.TaxNumber, a.TaxIdType,
-        a.FirstName, a.LastName, a.TaxOffice, a.Address, a.District, a.City, a.Country, a.Email, a.Phone, a.IsActive);
+        a.FirstName, a.LastName, a.TaxOffice, a.Address, a.District, a.City, a.Country, a.Email, a.Phone, a.IsActive,
+        MockTaxpayerDirectory.IsRegistered(a.TaxNumber), MockTaxpayerDirectory.Alias(a.TaxNumber));
     private static ProductDto Map(Product p) => new(p.Id, p.Sku, p.Name, p.ProductType,
         p.UnitCode, p.UnitPrice, p.VatRate, p.StockQuantity, p.IsActive);
 }

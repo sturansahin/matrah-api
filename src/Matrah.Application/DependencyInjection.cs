@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<InvoiceDocumentService>();
         services.AddScoped<InvoiceStudioService>();
         services.AddScoped<MockGibService>();
+        services.AddScoped<MockInboxService>();
         return services;
     }
 }
