@@ -10,11 +10,14 @@ public sealed record MockGibEnvelopeDto(Guid Id, Guid InvoiceId, string InvoiceN
     IReadOnlyList<MockGibEventDto> History);
 public sealed record MockGibAdvanceRequest(int ExpectedStatusCode);
 
+public sealed record MockGibJob(Guid CompanyId, Guid EnvelopeId, int StatusCode);
+
 public interface IMockGibStore
 {
     Task<MockGibEnvelope?> FindByInvoiceAsync(Guid company, Guid invoice, CancellationToken ct);
     Task<Guid?> FindInvoiceIdAsync(Guid company, Guid envelope, CancellationToken ct);
     Task<List<MockGibEnvelope>> RecentAsync(Guid company, CancellationToken ct);
+    Task<List<MockGibJob>> DueAsync(DateTime cutoff, CancellationToken ct);
 }
 
 public interface IGibIntegratorAdapter

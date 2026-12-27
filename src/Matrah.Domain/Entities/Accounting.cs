@@ -10,7 +10,7 @@ public enum InvoiceProfile { Basic, Commercial, EArchive }
 public enum InvoiceKind { Sale, Withholding, Exemption, Return }
 public enum PaymentDirection { Receipt = 1, Disbursement = 2 }
 public enum PaymentMethod { Cash = 1, Transfer = 2, Card = 3 }
-public enum TransactionType { Sale = 1, Receipt = 3, Disbursement = 4, SaleReturn = 5 }
+public enum TransactionType { Sale = 1, Purchase = 2, Receipt = 3, Disbursement = 4, SaleReturn = 5, PurchaseReversal = 6 }
 
 public sealed class Account : BaseEntity
 {
@@ -106,6 +106,7 @@ public sealed class AccountTransaction
     public Guid AccountId { get; init; }
     public Guid? InvoiceId { get; init; }
     public Guid? PaymentId { get; init; }
+    public Guid? MockIncomingInvoiceId { get; init; }
     public DateOnly TransactionDate { get; init; }
     public TransactionType TransactionType { get; init; }
     public decimal Debit { get; init; }
@@ -132,6 +133,7 @@ public sealed class StockMovement
     public Guid CompanyId { get; init; }
     public Guid ProductId { get; init; }
     public Guid? InvoiceId { get; init; }
+    public Guid? MockIncomingInvoiceId { get; init; }
     public DateOnly MovementDate { get; init; }
     public decimal QuantityChange { get; init; }
 }

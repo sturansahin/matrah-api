@@ -22,6 +22,7 @@ builder.Services.AddScoped<ICurrentTenantService, HttpCurrentTenantService>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<MockGibWorker>();
 
 // JWT Authentication
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()

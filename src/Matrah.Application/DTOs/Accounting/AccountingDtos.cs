@@ -24,7 +24,7 @@ public sealed record AccountRequest(
 public sealed record AccountDto(
     Guid Id, string Code, string Title, AccountType AccountType, string TaxNumber, TaxIdType TaxIdType,
     string? FirstName, string? LastName, string? TaxOffice, string Address, string District, string City,
-    string Country, string? Email, string? Phone, bool IsActive);
+    string Country, string? Email, string? Phone, bool IsActive, bool IsMockTaxpayer = false, string? MockGibAlias = null);
 
 public sealed record ProductRequest(
     [Required, StringLength(50)] string Sku,
