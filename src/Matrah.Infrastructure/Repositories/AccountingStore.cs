@@ -46,7 +46,8 @@ internal sealed class AccountingStore(MatrahDbContext db, IUnitOfWork unitOfWork
                     select new InvoiceDto(invoice.Id, invoice.AccountId, account.Title, invoice.IssueDate, invoice.DueDate,
                         invoice.Notes, invoice.InvoiceNumber, invoice.Ettn, invoice.Status, invoice.AllowanceTotalAmount,
                         invoice.TaxExclusiveAmount, invoice.TotalVatAmount, invoice.PayableAmount, invoice.PaidAmount,
-                        Array.Empty<InvoiceLineDto>());
+                        Array.Empty<InvoiceLineDto>(), invoice.Profile, invoice.Kind, invoice.VatTreatmentCode,
+                        invoice.WithheldVatAmount, invoice.OriginalInvoiceId, invoice.ReturnFinalized);
 
         return ToPageAsync(query, page, size, ct);
     }
@@ -106,6 +107,12 @@ internal sealed class AccountingStore(MatrahDbContext db, IUnitOfWork unitOfWork
             WHERE TransactionDate >= {startDate}
             ORDER BY TransactionDate, Id
             """).ToListAsync(ct);
+
+    public Task<List<XsltTemplate>> ListXsltTemplatesAsync(Guid companyId, CancellationToken ct) =>
+        db.Set<XsltTemplate>().AsNoTracking().Where(item => item.CompanyId == companyId).OrderBy(item => item.Name).ToListAsync(ct);
+
+    public Task<XsltTemplate?> FindXsltTemplateAsync(Guid companyId, Guid id, CancellationToken ct) =>
+        db.Set<XsltTemplate>().SingleOrDefaultAsync(item => item.CompanyId == companyId && item.Id == id, ct);
 
     public void Add<T>(T entity) where T : class => db.Add(entity);
     public void Remove<T>(T entity) where T : class => db.Remove(entity);

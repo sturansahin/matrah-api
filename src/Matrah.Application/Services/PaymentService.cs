@@ -39,7 +39,8 @@ public sealed class PaymentService(IAccountingStore store)
                 var invoice = await store.LockInvoiceAsync(company, invoiceId, token);
                 if (invoice is null || invoice.AccountId != account.Id)
                     return Result<PaymentDto>.Failure(SalesInvoiceService.InvoiceMissing());
-                if (invoice.Status != InvoiceStatus.Finalized || request.Direction != PaymentDirection.Receipt
+                if (invoice.Status != InvoiceStatus.Finalized || invoice.Kind == InvoiceKind.Return || invoice.ReturnFinalized
+                    || request.Direction != PaymentDirection.Receipt
                     || request.PaymentDate < invoice.IssueDate)
                     return Conflict("Payment.InvoiceNotPayable", "Satış faturası için kesinleşme, tahsilat yönü ve işlem tarihini kontrol edin.");
                 if (request.Amount > invoice.PayableAmount - invoice.PaidAmount)

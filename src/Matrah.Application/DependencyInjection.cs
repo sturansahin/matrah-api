@@ -1,4 +1,5 @@
 using FluentValidation;
+using Matrah.Application.Documents;
 using Matrah.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,8 @@ public static class DependencyInjection
         services.AddScoped<AccountingCatalogService>();
         services.AddScoped<SalesInvoiceService>();
         services.AddScoped<PaymentService>();
+        services.AddScoped<InvoiceDocumentService>();
+        services.AddScoped<InvoiceStudioService>();
         return services;
     }
 }

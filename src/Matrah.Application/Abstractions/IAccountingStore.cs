@@ -18,6 +18,8 @@ public interface IAccountingStore
     Task<InvoiceSequence?> LockSequenceAsync(Guid companyId, string prefix, int year, CancellationToken ct);
     Task<Payment?> LockPaymentRequestAsync(Guid companyId, Guid requestId, CancellationToken ct);
     Task<IReadOnlyList<StatementRow>> ReadStatementAsync(Guid companyId, Guid accountId, DateOnly startDate, DateOnly endDate, CancellationToken ct);
+    Task<List<XsltTemplate>> ListXsltTemplatesAsync(Guid companyId, CancellationToken ct);
+    Task<XsltTemplate?> FindXsltTemplateAsync(Guid companyId, Guid id, CancellationToken ct);
     void Add<T>(T entity) where T : class;
     void Remove<T>(T entity) where T : class;
     Task RemoveInvoiceLinesAsync(Guid invoiceId, CancellationToken ct);
