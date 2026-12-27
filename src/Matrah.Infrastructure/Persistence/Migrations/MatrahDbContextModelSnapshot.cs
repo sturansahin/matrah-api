@@ -152,6 +152,9 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("MockIncomingInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("PaymentId")
                         .HasColumnType("uniqueidentifier");
 
@@ -164,6 +167,8 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId", "InvoiceId");
+
+                    b.HasIndex("CompanyId", "MockIncomingInvoiceId");
 
                     b.HasIndex("CompanyId", "PaymentId")
                         .IsUnique()
@@ -495,6 +500,185 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.ToTable("InvoiceSequences", (string)null);
                 });
 
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEnvelope", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "InvoiceId")
+                        .IsUnique();
+
+                    b.ToTable("MockGibEnvelopes", (string)null);
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("EnvelopeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("nvarchar(240)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvelopeId", "StatusCode")
+                        .IsUnique();
+
+                    b.ToTable("MockGibEvents", (string)null);
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockIncomingInvoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("Ettn")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("InvoiceXml")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("PayableAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ReplyByUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RespondedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResponseXml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("SupplierAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SupplierTaxNumber")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)");
+
+                    b.Property<string>("SupplierTitle")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ettn")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "ProductId");
+
+                    b.HasIndex("CompanyId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "SupplierAccountId");
+
+                    b.HasIndex("CompanyId", "ReceivedAtUtc", "Id");
+
+                    b.ToTable("MockIncomingInvoices", (string)null);
+                });
+
             modelBuilder.Entity("Matrah.Domain.Entities.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -637,6 +821,9 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("MockIncomingInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateOnly>("MovementDate")
                         .HasColumnType("date");
 
@@ -650,6 +837,8 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId", "InvoiceId");
+
+                    b.HasIndex("CompanyId", "MockIncomingInvoiceId");
 
                     b.HasIndex("CompanyId", "ProductId");
 
@@ -803,6 +992,12 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Matrah.Domain.Entities.MockIncomingInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "MockIncomingInvoiceId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Matrah.Domain.Entities.Payment", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "PaymentId")
@@ -850,6 +1045,41 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEnvelope", b =>
+                {
+                    b.HasOne("Matrah.Domain.Entities.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "InvoiceId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEvent", b =>
+                {
+                    b.HasOne("Matrah.Domain.Entities.MockGibEnvelope", null)
+                        .WithMany("Events")
+                        .HasForeignKey("EnvelopeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockIncomingInvoice", b =>
+                {
+                    b.HasOne("Matrah.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ProductId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Matrah.Domain.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "SupplierAccountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Matrah.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("Matrah.Domain.Entities.Account", null)
@@ -880,6 +1110,12 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.HasOne("Matrah.Domain.Entities.Invoice", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "InvoiceId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Matrah.Domain.Entities.MockIncomingInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "MockIncomingInvoiceId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -919,6 +1155,11 @@ namespace Matrah.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Matrah.Domain.Entities.Invoice", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Matrah.Domain.Entities.MockGibEnvelope", b =>
+                {
+                    b.Navigation("Events");
                 });
 #pragma warning restore 612, 618
         }

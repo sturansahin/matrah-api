@@ -4,6 +4,8 @@ using Matrah.Application.Abstractions;
 using Matrah.Application.DTOs.Accounting;
 using Matrah.Application.Services;
 using Matrah.Domain.Enums;
+using Matrah.Domain.Entities;
+using Matrah.Domain.ValueObjects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,6 +44,21 @@ public sealed class AccountsController(AccountingCatalogService service, ICurren
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Accountant)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct) =>
         (await service.DeactivateAccountAsync(tenant.CompanyId!.Value, id, ct)).ToActionResult(HttpContext);
+
+    [HttpGet("check-taxpayer/{taxNo}")]
+    public IActionResult CheckMockTaxpayer(string taxNo)
+    {
+        var tax = TaxNumber.Create(taxNo);
+        if (tax.IsFailure) return tax.ToActionResult(HttpContext);
+        var number = tax.Value.Value;
+        return Ok(new
+        {
+            taxNumber = number,
+            isMockTaxpayer = MockTaxpayerDirectory.IsRegistered(number),
+            mockGibAlias = MockTaxpayerDirectory.Alias(number),
+            suggestedProfile = MockTaxpayerDirectory.IsRegistered(number) ? "TEMELFATURA" : "EARSIVFATURA"
+        });
+    }
 
     [HttpGet("{id:guid}/statement")]
     [ProducesResponseType(typeof(StatementDto), StatusCodes.Status200OK)]

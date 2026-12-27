@@ -73,6 +73,20 @@ dotnet run --project src/Matrah.Api --launch-profile http
 
 Çıktı imzasız bir demo belgesidir. XSD raporu şema yapısını kontrol eder. Gönderim, mali mühür ve senaryoya özgü kurallar için GİB teknik kılavuzuna bak. [GİB e-Fatura entegrasyon kılavuzu](https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/e-FaturaUygulamasiEntegrasyonKilavuzu-v1.9.pdf)
 
+## Faz 3 · Mock GİB ve gelen kutusu
+
+Kesinleşmiş ve şema kontrolünden geçmiş bir demo fatura `POST /api/v1/invoices/{id}/send-gib` ile yerel simülasyon kuyruğuna alınır. Aynı fatura tekrar gönderilirse mevcut zarf döner. `GET /api/v1/invoices/{id}/gib-envelope` zarf geçmişini, `GET /api/v1/edocument/mock/outbox` son 50 zarfı gösterir.
+
+`POST /api/v1/edocument/mock/advance-status/{id}` çağrısı `expectedStatusCode` ile bir sonraki adıma geçer. Simülasyon sırası 1000 → 1100 → 1200 → 1220 → 1300 ve arka plan çalışanı varsayılan olarak ilerletir. Manuel test için `MockGib__AutoAdvance=false` kullanılabilir.
+
+- `GET /api/v1/accounts/check-taxpayer/{taxNo}` yalnızca demo mükellef kataloğuna bakar.
+- `POST /api/v1/edocument/sync-inbox` seçilen aktif ürün için imzasız ticari örnek fatura üretir.
+- `GET /api/v1/edocument/inbox` gelen faturaları listeler. Detaydan cari ve stok kaydı, `KABUL` veya `RED` uygulama yanıtı ve mock iptal işlemleri yapılabilir. Muhasebeleştirilmiş belgede red/iptal ters cari ve stok hareketi üretir.
+- `GET /api/v1/dashboard/summary` satış, satış KDV’si, vadesi geçmiş alacaklar ve kuyruk adetlerini döndürür.
+- `GET /api/v1/edocument/monthly-export` gelen ve giden belge kimliklerini aylık dışa aktarım için sayfalar.
+
+Kabul/red XML’i yerel GİB `UBL-ApplicationResponse-2.1.xsd` ile doğrulanır. Sekiz günlük sayaç simülasyon akışına aittir. [GİB e-Fatura entegrasyon kılavuzu](https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/e-FaturaUygulamasiEntegrasyonKilavuzu-v1.9.pdf)
+
 ## Depo yapısı
 
 | Dizin | Sorumluluk |

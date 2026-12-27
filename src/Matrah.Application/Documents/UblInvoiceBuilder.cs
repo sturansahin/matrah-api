@@ -69,6 +69,11 @@ public static class UblInvoiceBuilder
                     Amount("PayableAmount", invoice.PayableAmount)),
                 lines.Select((line, index) => Line(line, invoice, withheldByLine[index]))));
 
+        return WriteXml(doc);
+    }
+
+    internal static string WriteXml(XDocument doc)
+    {
         using var stream = new MemoryStream();
         using (var writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true }))
             doc.Save(writer);
