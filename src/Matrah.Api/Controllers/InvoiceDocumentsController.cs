@@ -15,8 +15,8 @@ public sealed class InvoiceDocumentsController(InvoiceDocumentService service, I
 {
     [HttpGet("document")]
     [ProducesResponseType(typeof(InvoiceDocument), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetDocument(Guid id, CancellationToken ct) =>
-        (await service.GetAsync(tenant.CompanyId!.Value, id, ct)).ToActionResult(HttpContext);
+    public async Task<IActionResult> GetDocument(Guid id, Guid? templateId, CancellationToken ct) =>
+        (await service.GetAsync(tenant.CompanyId!.Value, id, ct, templateId)).ToActionResult(HttpContext);
 
     [HttpGet("xml")]
     [Produces("application/xml")]

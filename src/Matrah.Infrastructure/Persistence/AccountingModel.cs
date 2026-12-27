@@ -64,6 +64,15 @@ internal static class AccountingModel
             b.Property(e => e.TotalVatAmount).HasPrecision(18, 2);
             b.Property(e => e.PayableAmount).HasPrecision(18, 2);
             b.Property(e => e.PaidAmount).HasPrecision(18, 2);
+            b.Property(e => e.WithheldVatAmount).HasPrecision(18, 2);
+            b.Property(e => e.WithholdingPercent).HasPrecision(5, 2);
+            b.Property(e => e.VatTreatmentCode).HasMaxLength(10).IsUnicode(false);
+            b.Property(e => e.OriginalInvoiceNumber).HasMaxLength(16).IsUnicode(false);
+            b.HasOne<Invoice>().WithMany()
+                .HasForeignKey(e => new { e.CompanyId, e.OriginalInvoiceId })
+                .HasPrincipalKey(e => new { e.CompanyId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(e => new { e.CompanyId, e.OriginalInvoiceId }).IsUnique()
+                .HasFilter("[OriginalInvoiceId] IS NOT NULL AND [Status] = 1");
         });
 
         model.Entity<InvoiceLine>(b =>
@@ -120,6 +129,17 @@ internal static class AccountingModel
             b.Property(e => e.Debit).HasPrecision(18, 2);
             b.Property(e => e.Credit).HasPrecision(18, 2);
             b.Property(e => e.Description).HasMaxLength(400);
+        });
+
+        model.Entity<XsltTemplate>(b =>
+        {
+            b.ToTable("XsltTemplates");
+            WithVersion(b);
+            b.HasOne<Company>().WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(e => new { e.CompanyId, e.Name }).IsUnique();
+            b.Property(e => e.Name).HasMaxLength(100);
+            b.Property(e => e.Heading).HasMaxLength(100);
+            b.Property(e => e.Iban).HasMaxLength(26).IsUnicode(false);
         });
 
         model.Entity<StockMovement>(b =>

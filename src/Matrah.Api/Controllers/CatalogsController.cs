@@ -10,7 +10,8 @@ namespace Matrah.Api.Controllers;
 public sealed class CatalogsController : ControllerBase
 {
     [HttpGet("gib-codes")]
-    public AccountingCodes GetCodes() => new(AccountingCatalog.Units, AccountingCatalog.VatRates);
+    public AccountingCodes GetCodes() => new(AccountingCatalog.Units, AccountingCatalog.VatRates, InvoiceVariants.Withholding, InvoiceVariants.Exemptions);
 }
 
-public sealed record AccountingCodes(IReadOnlyList<string> Units, IReadOnlyList<decimal> VatRates);
+public sealed record AccountingCodes(IReadOnlyList<string> Units, IReadOnlyList<decimal> VatRates,
+    IReadOnlyList<VatTreatment> Withholding, IReadOnlyList<VatTreatment> Exemptions);

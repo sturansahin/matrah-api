@@ -51,7 +51,11 @@ public sealed record InvoiceRequest(
     DateOnly IssueDate,
     DateOnly? DueDate,
     [StringLength(1000)] string? Notes,
-    [Required, MinLength(1), MaxLength(100)] InvoiceLineRequest[] Lines);
+    [Required, MaxLength(100)] InvoiceLineRequest[] Lines,
+    [EnumDataType(typeof(InvoiceProfile))] InvoiceProfile Profile = InvoiceProfile.Basic,
+    [EnumDataType(typeof(InvoiceKind))] InvoiceKind Kind = InvoiceKind.Sale,
+    [StringLength(10)] string? VatTreatmentCode = null,
+    Guid? OriginalInvoiceId = null);
 
 public sealed record InvoiceLineDto(
     int LineNumber, Guid ProductId, string ItemName, string UnitCode, decimal Quantity, decimal UnitPrice,
@@ -60,7 +64,9 @@ public sealed record InvoiceLineDto(
 public sealed record InvoiceDto(
     Guid Id, Guid AccountId, string AccountTitle, DateOnly IssueDate, DateOnly? DueDate, string? Notes,
     string? InvoiceNumber, Guid? Ettn, InvoiceStatus Status, decimal TotalDiscount, decimal NetAmount,
-    decimal VatAmount, decimal PayableAmount, decimal PaidAmount, IReadOnlyList<InvoiceLineDto> Lines);
+    decimal VatAmount, decimal PayableAmount, decimal PaidAmount, IReadOnlyList<InvoiceLineDto> Lines,
+    InvoiceProfile Profile, InvoiceKind Kind, string? VatTreatmentCode, decimal WithheldVatAmount,
+    Guid? OriginalInvoiceId, bool ReturnFinalized);
 
 public sealed record PaymentRequest(
     Guid RequestId, Guid AccountId, Guid? InvoiceId, DateOnly PaymentDate,

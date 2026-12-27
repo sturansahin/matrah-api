@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using Matrah.Domain.Accounting;
 using Matrah.Domain.Entities;
 using Matrah.Domain.Enums;
 
@@ -19,6 +20,8 @@ public static class UblInvoiceBuilder
 
     public static string Build(Invoice invoice, InvoiceParties parties, string stylesheetBase64)
     {
+        var lines = invoice.Lines.OrderBy(line => line.LineNumber).ToArray();
+        var withheldByLine = InvoiceVariants.AllocateWithholding(lines, invoice.WithholdingPercent);
         var doc = new XDocument(
             new XElement(InvoiceNamespace + "Invoice",
                 new XAttribute(XNamespace.Xmlns + "cbc", Basic),
@@ -29,16 +32,25 @@ public static class UblInvoiceBuilder
                         new XElement(Extension + "ExtensionContent", new XElement(Demo + "UnsignedDemo")))),
                 Cbc("UBLVersionID", "2.1"),
                 Cbc("CustomizationID", "TR1.2.1"),
-                Cbc("ProfileID", "TEMELFATURA"),
+                Cbc("ProfileID", InvoiceVariants.ProfileCode(invoice.Profile)),
                 Cbc("ID", invoice.InvoiceNumber!),
                 Cbc("CopyIndicator", "false"),
                 Cbc("UUID", invoice.Ettn!.Value.ToString("D")),
                 Cbc("IssueDate", Date(invoice.IssueDate)),
-                Cbc("InvoiceTypeCode", "SATIS"),
+                Cbc("InvoiceTypeCode", InvoiceVariants.TypeCode(invoice.Kind)),
                 Cbc("Note", "MatrahDesk imzasız demo belgesi."),
                 Optional("Note", invoice.Notes),
+                Cbc("Note", TurkishAmount.Spell(invoice.PayableAmount)),
                 Cbc("DocumentCurrencyCode", Currency),
                 Cbc("LineCountNumeric", invoice.Lines.Count),
+                invoice.OriginalInvoiceNumber is { } originalNumber && invoice.OriginalInvoiceIssueDate is { } originalDate
+                    ? Cac("BillingReference", Cac("InvoiceDocumentReference",
+                        Cbc("ID", originalNumber), Cbc("IssueDate", Date(originalDate)), Cbc("DocumentType", "IADE")))
+                    : null,
+                invoice.Profile == InvoiceProfile.EArchive
+                    ? Cac("AdditionalDocumentReference", Cbc("ID", "ELEKTRONIK"),
+                        Cbc("IssueDate", Date(invoice.IssueDate)), Cbc("DocumentTypeCode", "SendingType"))
+                    : null,
                 StylesheetAttachment(invoice, stylesheetBase64),
                 // The Turkish XSD requires this wrapper; the demo leaves its digital attachment empty.
                 Cac("Signature", TaxId(parties.Supplier),
@@ -47,14 +59,15 @@ public static class UblInvoiceBuilder
                 Cac("AccountingSupplierParty", Party(parties.Supplier)),
                 Cac("AccountingCustomerParty", Party(parties.Customer)),
                 invoice.DueDate is { } due ? Cac("PaymentTerms", Cbc("PaymentDueDate", Date(due))) : null,
-                TaxTotal(invoice.Lines),
+                TaxTotal(lines, invoice),
+                WithholdingTotal(invoice, invoice.TotalVatAmount, invoice.WithheldVatAmount),
                 Cac("LegalMonetaryTotal",
                     Amount("LineExtensionAmount", invoice.TaxExclusiveAmount),
                     Amount("TaxExclusiveAmount", invoice.TaxExclusiveAmount),
-                    Amount("TaxInclusiveAmount", invoice.PayableAmount),
+                    Amount("TaxInclusiveAmount", invoice.TaxExclusiveAmount + invoice.TotalVatAmount),
                     invoice.AllowanceTotalAmount > 0m ? Amount("AllowanceTotalAmount", invoice.AllowanceTotalAmount) : null,
                     Amount("PayableAmount", invoice.PayableAmount)),
-                invoice.Lines.OrderBy(line => line.LineNumber).Select(Line)));
+                lines.Select((line, index) => Line(line, invoice, withheldByLine[index]))));
 
         using var stream = new MemoryStream();
         using (var writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true }))
@@ -73,7 +86,7 @@ public static class UblInvoiceBuilder
                 new XAttribute("characterSetCode", "UTF-8"),
                 new XAttribute("filename", invoice.InvoiceNumber + ".xslt"), stylesheetBase64)));
 
-    private static XElement Line(InvoiceLine line) => Cac("InvoiceLine",
+    private static XElement Line(InvoiceLine line, Invoice invoice, decimal withheld) => Cac("InvoiceLine",
         Cbc("ID", line.LineNumber),
         new XElement(Basic + "InvoicedQuantity", new XAttribute("unitCode", line.UnitCode), line.Quantity.ToString("0.####", Invariant)),
         Amount("LineExtensionAmount", line.LineExtensionAmount),
@@ -83,11 +96,12 @@ public static class UblInvoiceBuilder
                 Amount("Amount", line.DiscountAmount),
                 Amount("BaseAmount", line.LineExtensionAmount + line.DiscountAmount))
             : null,
-        TaxTotal([line]),
+        TaxTotal([line], invoice),
+        WithholdingTotal(invoice, line.VatAmount, withheld),
         Cac("Item", Cbc("Name", line.ItemName)),
         Cac("Price", Amount("PriceAmount", line.UnitPrice, "0.0000")));
 
-    private static XElement TaxTotal(IEnumerable<InvoiceLine> lines)
+    private static XElement TaxTotal(IEnumerable<InvoiceLine> lines, Invoice invoice)
     {
         var rates = lines.GroupBy(line => line.VatRate).OrderBy(group => group.Key)
             .Select(group => (Rate: group.Key, Net: group.Sum(line => line.LineExtensionAmount), Vat: group.Sum(line => line.VatAmount)))
@@ -96,8 +110,22 @@ public static class UblInvoiceBuilder
             rates.Select(rate => Cac("TaxSubtotal",
                 Amount("TaxableAmount", rate.Net), Amount("TaxAmount", rate.Vat),
                 Cbc("Percent", rate.Rate.ToString("0.##", Invariant)),
-                Cac("TaxCategory", Cac("TaxScheme", Cbc("Name", "KDV"), Cbc("TaxTypeCode", "0015"))))));
+                Cac("TaxCategory",
+                    invoice.Kind == InvoiceKind.Exemption ? Optional("TaxExemptionReasonCode", invoice.VatTreatmentCode) : null,
+                    invoice.Kind == InvoiceKind.Exemption ? Optional("TaxExemptionReason",
+                        InvoiceVariants.Exemptions.SingleOrDefault(code => code.Code == invoice.VatTreatmentCode)?.Name) : null,
+                    Cac("TaxScheme", Cbc("Name", "KDV"), Cbc("TaxTypeCode", "0015"))))));
     }
+
+    private static XElement? WithholdingTotal(Invoice invoice, decimal vat, decimal withheld) =>
+        invoice.Kind != InvoiceKind.Withholding || invoice.VatTreatmentCode is null || withheld == 0m
+            ? null
+            : Cac("WithholdingTaxTotal", Amount("TaxAmount", withheld),
+                Cac("TaxSubtotal", Amount("TaxableAmount", vat), Amount("TaxAmount", withheld),
+                    Cbc("Percent", invoice.WithholdingPercent.ToString("0.##", Invariant)),
+                    Cac("TaxCategory", Cac("TaxScheme",
+                        Cbc("Name", InvoiceVariants.Withholding.Single(code => code.Code == invoice.VatTreatmentCode).Name),
+                        Cbc("TaxTypeCode", invoice.VatTreatmentCode)))));
 
     private static XElement Party(InvoiceParty party) => Cac("Party",
         Identification(party),
