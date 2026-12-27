@@ -1,4 +1,6 @@
 using Matrah.Application.Abstractions;
+using Matrah.Application.Documents;
+using Matrah.Infrastructure.Documents;
 using Matrah.Infrastructure.Persistence;
 using Matrah.Infrastructure.Repositories;
 using Matrah.Infrastructure.Security;
@@ -33,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAccountingStore, AccountingStore>();
+        services.AddSingleton<IInvoiceDocumentRenderer, UblInvoiceRenderer>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
 

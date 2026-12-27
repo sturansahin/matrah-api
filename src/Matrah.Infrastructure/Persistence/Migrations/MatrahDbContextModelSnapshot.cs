@@ -304,6 +304,9 @@ namespace Matrah.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DocumentPartiesJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 

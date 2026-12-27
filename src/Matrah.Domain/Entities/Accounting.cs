@@ -59,6 +59,7 @@ public sealed class Invoice : BaseEntity
     public decimal PayableAmount { get; set; }
     public decimal PaidAmount { get; set; }
     public DateTime? FinalizedAtUtc { get; set; }
+    public string? DocumentPartiesJson { get; set; }
     public ICollection<InvoiceLine> Lines { get; } = new List<InvoiceLine>();
 }
 

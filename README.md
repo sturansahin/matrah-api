@@ -52,6 +52,23 @@ Varsayılan SQL parolası ve JWT imzalama anahtarı yerel demo değerleridir. Ye
 
 Faz 1 işlemleri şirket bazındadır ve TRY kullanır. Fatura kesinleştirmesinde `UPDLOCK, HOLDLOCK` ile ayrılan seri numarası, ETTN, cari borç ve stok çıkışı tek transaction içinde kaydedilir. Tahsilat istekleri bir `requestId` ile yinelenen gönderimlere karşı korunur.
 
+## Faz 2 · UBL-TR satış belgesi
+
+Kesinleşmiş satış faturaları için `TEMELFATURA / SATIS` XML, gömülü MatrahDesk XSLT ve şema raporu üretilebilir. Yeni faturalarda taraf bilgileri kesinleşmede saklanır. Önceki sürümde kesinleşen faturalarda mevcut taraf bilgileri kullanılır ve raporda belirtilir.
+
+- `GET /api/v1/invoices/{id}/document` XML, XSLT önizlemesi ve XSD sonucunu döndürür.
+- `GET /api/v1/invoices/{id}/xml` XML dosyasını indirir.
+
+XSD kontrolü için resmî paketi aç ve hem `common` hem de `maindoc` klasörünü içeren `xsdrt` dizinini ayarla. [GİB UBL-TR 1.2.1 paketi](https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/UBL-TR1.2.1_Paketi.zip)
+
+```powershell
+$env:UblTr__SchemaDirectory = 'C:\gib-ubltr\xsdrt'
+dotnet ef database update --project src/Matrah.Infrastructure --startup-project src/Matrah.Api
+dotnet run --project src/Matrah.Api --launch-profile http
+```
+
+Çıktı imzasız bir demo belgesidir. XSD raporu şema yapısını kontrol eder. Gönderim, mali mühür ve senaryoya özgü kurallar için GİB teknik kılavuzuna bak. [GİB e-Fatura entegrasyon kılavuzu](https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/e-FaturaUygulamasiEntegrasyonKilavuzu-v1.9.pdf)
+
 ## Depo yapısı
 
 | Dizin | Sorumluluk |

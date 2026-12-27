@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using Matrah.Application.Documents;
 using Matrah.Application.Abstractions;
 using Matrah.Application.DTOs.Accounting;
 using Matrah.Domain.Accounting;
@@ -7,7 +9,7 @@ using Matrah.Domain.Entities;
 
 namespace Matrah.Application.Services;
 
-public sealed class SalesInvoiceService(IAccountingStore store)
+public sealed class SalesInvoiceService(IAccountingStore store, IUnitOfWork unitOfWork)
 {
     private const string SalesPrefix = "MTR";
 
@@ -120,6 +122,10 @@ public sealed class SalesInvoiceService(IAccountingStore store)
             if (!CanSellTo(account))
                 return Conflict("Invoice.InactiveCustomer", "Cari hesap satış için aktif değil.");
 
+            var issuer = await unitOfWork.Companies.GetByIdAsync(company, token);
+            if (issuer is null)
+                return Conflict("Invoice.MissingIssuer", "Faturayı düzenleyen şirket bulunamadı.");
+
             var stock = new List<(Product Product, decimal Quantity)>();
             // Every finalization locks products in the same order.
             foreach (var group in invoice.Lines.GroupBy(l => l.ProductId).OrderBy(g => g.Key))
@@ -151,6 +157,7 @@ public sealed class SalesInvoiceService(IAccountingStore store)
             invoice.Ettn = Guid.NewGuid();
             invoice.Status = InvoiceStatus.Finalized;
             invoice.FinalizedAtUtc = DateTime.UtcNow;
+            invoice.DocumentPartiesJson = JsonSerializer.Serialize(InvoiceParties.Capture(issuer, account));
             store.Add(new AccountTransaction
             {
                 CompanyId = company, AccountId = account.Id, InvoiceId = id, TransactionDate = invoice.IssueDate,
